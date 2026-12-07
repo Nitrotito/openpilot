@@ -42,10 +42,11 @@ def kph(v):
 
 def make_map_follow(enabled=True, mode=Mode.assist, max_kph=None):
   params = Params()
-  params.put_bool("MapFollowEnabled", enabled)
-  params.put("SpeedLimitMode", int(mode))
+  # block=True: the new Params.put writes in the background, and MapFollow reads its params on its first frame
+  params.put_bool("MapFollowEnabled", enabled, block=True)
+  params.put("SpeedLimitMode", int(mode), block=True)
   if max_kph is not None:
-    params.put("MapFollowMaxKph", max_kph)
+    params.put("MapFollowMaxKph", max_kph, block=True)
   return MapFollow(params)
 
 
