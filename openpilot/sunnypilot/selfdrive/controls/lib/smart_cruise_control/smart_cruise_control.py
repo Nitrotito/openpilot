@@ -21,8 +21,12 @@ class SmartCruiseControl:
     # HW1 fork: the map controller locates itself from LastGPSPosition, which keeps the last
     # good position after the GNSS fix is lost. Without a live fix it slows down for curves
     # that are not there (measured 2026-10-04: 55 min on the motorway, turning at 96 km/h).
+    # A SubMaster stand-in without alive (planner tests pass a dict) is treated like a missing service.
+    alive = getattr(sm, 'alive', None)
+    if alive is None:
+      return True
     try:
-      return bool(sm.alive[self.gps_location_service] and sm[self.gps_location_service].hasFix)
+      return bool(alive[self.gps_location_service] and sm[self.gps_location_service].hasFix)
     except KeyError:
       return True
 

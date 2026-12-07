@@ -2,15 +2,15 @@
 HW1 fork, map follow (2026-11-22): the map limit is the cruise ceiling instead of the stalk,
 a lower limit ahead is reached before the sign's line, and a speed-limit braking floor.
 """
+import math
 import time
 from types import SimpleNamespace
-
-import pytest
 
 from openpilot.cereal import custom
 from openpilot.common.constants import CV
 from openpilot.common.params import Params
 from openpilot.common.realtime import DT_MDL
+from openpilot.common.test import OpenpilotTestCase
 from openpilot.sunnypilot.selfdrive.controls.lib.speed_limit import LIMIT_ADAPT_ACC, LIMIT_MIN_ACC, \
   LIMIT_AHEAD_MARGIN_TIME, LIMIT_AHEAD_MARGIN_MIN, MAP_FOLLOW_HOLD_TIME
 from openpilot.sunnypilot.selfdrive.controls.lib.speed_limit.common import Mode, Policy
@@ -22,6 +22,18 @@ SpeedLimitSource = custom.LongitudinalPlanSP.SpeedLimit.Source
 LongitudinalPlanSource = custom.LongitudinalPlanSP.LongitudinalPlanSource
 
 KPH = CV.KPH_TO_MS
+
+
+class approx:
+  """Stand-in for the old approx helper (same default tolerances); the upstream test runner is plain unittest."""
+  def __init__(self, expected, rel=1e-6, abs=1e-12):  # noqa: A002
+    self.expected, self.rel, self.abs = expected, rel, abs
+
+  def __eq__(self, other):
+    return math.isclose(other, self.expected, rel_tol=self.rel, abs_tol=self.abs)
+
+  def __repr__(self):
+    return f"approx({self.expected!r})"
 
 
 def kph(v):
@@ -49,28 +61,28 @@ def engage(mf, cluster=50, limit=90):
 STABLE = int(OVERRIDE_CLEAR_STABLE_TIME / DT_MDL)
 
 
-class TestMapFollow:
+class TestMapFollow(OpenpilotTestCase):
   def test_map_limit_is_the_ceiling_above_the_stalk(self):
     mf = make_map_follow()
     engage(mf, cluster=50, limit=90)
     assert mf.active
-    assert mf.ceiling == pytest.approx(kph(90))
+    assert mf.ceiling == approx(kph(90))
 
   def test_map_limit_is_the_ceiling_below_the_stalk(self):
     mf = make_map_follow()
     engage(mf, cluster=120, limit=50)
     assert mf.active
-    assert mf.ceiling == pytest.approx(kph(50))
+    assert mf.ceiling == approx(kph(50))
 
   def test_cap_defaults_to_130(self):
     mf = make_map_follow()
     engage(mf, cluster=50, limit=150)
-    assert mf.ceiling == pytest.approx(kph(130))
+    assert mf.ceiling == approx(kph(130))
 
   def test_owner_cap(self):
     mf = make_map_follow(max_kph=110)
     engage(mf, cluster=50, limit=130)
-    assert mf.ceiling == pytest.approx(kph(110))
+    assert mf.ceiling == approx(kph(110))
 
   def test_off_when_disabled_or_not_assist(self):
     for mf in (make_map_follow(enabled=False), make_map_follow(mode=Mode.information)):
@@ -95,7 +107,7 @@ class TestMapFollow:
     engage(mf, limit=90)
     hold = int(MAP_FOLLOW_HOLD_TIME / DT_MDL)
     run(mf, hold - 2, valid=False, limit=0)
-    assert mf.active and mf.ceiling == pytest.approx(kph(90))
+    assert mf.active and mf.ceiling == approx(kph(90))
     run(mf, 4, valid=False, limit=0)
     assert not mf.active
 
@@ -110,7 +122,7 @@ class TestMapFollow:
     run(mf, STABLE - 1, cluster=60, limit=70)  # next sign, not yet held long enough
     assert not mf.active
     run(mf, 1, cluster=60, limit=70)
-    assert mf.active and mf.ceiling == pytest.approx(kph(70))
+    assert mf.active and mf.ceiling == approx(kph(70))
 
   def test_engagement_itself_is_not_an_override(self):
     mf = make_map_follow()
@@ -147,7 +159,7 @@ class TestMapFollow:
     run(mf, 3 * STABLE, cluster=40, limit=50)
     assert mf.override and not mf.active
     run(mf, STABLE, cluster=40, limit=70)  # a later, different limit that holds clears it
-    assert mf.active and mf.ceiling == pytest.approx(kph(70))
+    assert mf.active and mf.ceiling == approx(kph(70))
 
   def test_p2_stalk_move_shortly_after_engagement_is_an_override(self):
     # lektor 5102 K1: stalk 80 -> 40 0.4 s after engagement
@@ -177,7 +189,7 @@ class TestMapFollow:
     run(mf, STABLE - 1, cluster=60, limit=50)  # a later, different limit, not yet held
     assert mf.override
     run(mf, 1, cluster=60, limit=50)
-    assert mf.active and mf.ceiling == pytest.approx(kph(50))
+    assert mf.active and mf.ceiling == approx(kph(50))
 
   def test_x3_unset_cluster_value_is_not_a_stalk_move(self):
     # lektor 5104 X3: 255 (unset) must not count as a set speed, neither for the guard nor as a change
@@ -199,7 +211,7 @@ class TestMapFollow:
     assert mf.active and not mf.override
 
 
-class TestMapFollowThroughThePlanner:
+class TestMapFollowThroughThePlanner(OpenpilotTestCase):
   """LongitudinalPlannerSP.update_targets with stubbed neighbours: the cluster value MapFollow sees."""
 
   @staticmethod
@@ -234,7 +246,7 @@ class TestMapFollowThroughThePlanner:
       lp.update_targets(self.sm(80.), kph(60), 0., kph(80))
     # clipped to 145, the unset value would have looked like a set speed and 145 -> 80 like a stalk move
     assert lp.map_follow.active and not lp.map_follow.override
-    assert lp.output_v_target == pytest.approx(kph(90))
+    assert lp.output_v_target == approx(kph(90))
 
 
 def resolver_sm(mocker, v_limit, ahead, ahead_dist, gps_age=0.):
@@ -255,7 +267,7 @@ def braking_point(v, v_next):
   return (v ** 2 - v_next ** 2) / (2 * -LIMIT_ADAPT_ACC) + max(LIMIT_AHEAD_MARGIN_TIME * v, LIMIT_AHEAD_MARGIN_MIN)
 
 
-class TestResolverAhead:
+class TestResolverAhead(OpenpilotTestCase):
   def make(self):
     r = SpeedLimitResolver()
     r.policy = Policy.combined
@@ -266,40 +278,40 @@ class TestResolverAhead:
     v, v_next = kph(90), kph(50)
     start = braking_point(v, v_next)
     r.update(v, resolver_sm(mocker, kph(90), v_next, start + 30))
-    assert r.speed_limit == pytest.approx(kph(90))
+    assert r.speed_limit == approx(kph(90))
     r.update(v, resolver_sm(mocker, kph(90), v_next, start - 1))
-    assert r.speed_limit == pytest.approx(v_next)
+    assert r.speed_limit == approx(v_next)
     assert r.source == SpeedLimitSource.map
     margin = max(LIMIT_AHEAD_MARGIN_TIME * v, LIMIT_AHEAD_MARGIN_MIN)
-    assert r.distance == pytest.approx(start - 1 - margin, abs=1.)
-    assert r.distance_to_line == pytest.approx(start - 1, abs=1.)
+    assert r.distance == approx(start - 1 - margin, abs=1.)
+    assert r.distance_to_line == approx(start - 1, abs=1.)
 
   def test_stays_on_the_new_limit_once_slowed_down(self, mocker):
     # the old FIXME-SP block switched back to the higher limit as soon as v_ego < next limit
     r = self.make()
     v_next = kph(50)
     r.update(kph(90), resolver_sm(mocker, kph(90), v_next, 200))
-    assert r.speed_limit == pytest.approx(v_next)
+    assert r.speed_limit == approx(v_next)
     r.update(kph(49), resolver_sm(mocker, kph(90), v_next, 40))
-    assert r.speed_limit == pytest.approx(v_next)
+    assert r.speed_limit == approx(v_next)
 
   def test_latch_ends_at_the_sign_and_on_a_new_announcement(self, mocker):
     r = self.make()
     r.update(kph(90), resolver_sm(mocker, kph(90), kph(50), 200))
     r.update(kph(50), resolver_sm(mocker, kph(50), 0., 0.))  # passed the sign
-    assert r.speed_limit == pytest.approx(kph(50)) and r.distance_to_line == 0.
+    assert r.speed_limit == approx(kph(50)) and r.distance_to_line == 0.
     r = self.make()
     r.update(kph(90), resolver_sm(mocker, kph(90), kph(50), 200))
     r.update(kph(80), resolver_sm(mocker, kph(90), kph(70), 900))  # a different limit announced, far away
-    assert r.speed_limit == pytest.approx(kph(90))
+    assert r.speed_limit == approx(kph(90))
 
   def test_higher_limit_ahead_waits_for_the_line(self, mocker):
     r = self.make()
     r.update(kph(50), resolver_sm(mocker, kph(50), kph(90), 5))
-    assert r.speed_limit == pytest.approx(kph(50))
+    assert r.speed_limit == approx(kph(50))
 
 
-class TestBrakingFloor:
+class TestBrakingFloor(OpenpilotTestCase):
   """LongitudinalPlannerSP._speed_limit_accel_min, called on a minimal stand-in for the planner."""
 
   @staticmethod
@@ -316,22 +328,22 @@ class TestBrakingFloor:
 
   def test_speed_limit_target_brakes_at_minus_one(self):
     got, _ = self.floor(LongitudinalPlanSource.cruise, kph(50), kph(90), map_follow_active=True, distance=400.)
-    assert got == pytest.approx(LIMIT_ADAPT_ACC)
+    assert got == approx(LIMIT_ADAPT_ACC)
     got, _ = self.floor(LongitudinalPlanSource.speedLimitAssist, kph(50), kph(90), distance=0.)
-    assert got == pytest.approx(LIMIT_ADAPT_ACC)
+    assert got == approx(LIMIT_ADAPT_ACC)
 
   def test_late_announcement_brakes_harder_but_not_past_minus_one_and_a_half(self):
     v, vt = kph(90), kph(50)
     got, _ = self.floor(LongitudinalPlanSource.cruise, vt, v, map_follow_active=True, distance=150.)
-    assert got == pytest.approx((vt ** 2 - v ** 2) / (2 * 150.))
+    assert got == approx((vt ** 2 - v ** 2) / (2 * 150.))
     assert LIMIT_MIN_ACC < got < LIMIT_ADAPT_ACC
     got, _ = self.floor(LongitudinalPlanSource.cruise, vt, v, map_follow_active=True, distance=30.)
-    assert got == pytest.approx(LIMIT_MIN_ACC)
+    assert got == approx(LIMIT_MIN_ACC)
 
   def test_inside_the_margin_aims_at_the_line(self):
     v, vt = kph(60), kph(50)
     got, _ = self.floor(LongitudinalPlanSource.cruise, vt, v, map_follow_active=True, distance=0., distance_to_line=40.)
-    assert got == pytest.approx(max((vt ** 2 - v ** 2) / (2 * 40.), LIMIT_MIN_ACC))
+    assert got == approx(max((vt ** 2 - v ** 2) / (2 * 40.), LIMIT_MIN_ACC))
 
   def test_no_floor_change_when_not_braking(self):
     got, manual = self.floor(LongitudinalPlanSource.cruise, kph(90), kph(50), map_follow_active=True)
