@@ -2791,3 +2791,103 @@ msgstr "párosítás"
 
 msgid "claim prime trial"
 msgstr "prime próba igénylése"
+
+# sunnypilot catch-up 2026-12-07 (hw1-catchup-1207)
+msgid "prime"
+msgstr "prime"
+
+msgid "prime lite"
+msgstr "prime lite"
+
+msgid "driving"
+msgstr "vezetés"
+
+msgid "Standard is recommended.\nAggressive follows closer, with firmer gas and braking.\nRelaxed follows at the same distance as Standard, with gentler acceleration.\nUse the steering wheel distance button on supported cars."
+msgstr "A Normál ajánlott.\nA Dinamikus közelebb követ, határozottabban gázol és fékez.\nA Nyugodt ugyanakkora távolságot tart, mint a Normál, csak finomabban gyorsít.\nTámogatott autókon a kormány távolság-gombjával is állíthatod."
+
+msgid "start the car"
+msgstr "indítsd el a Teslát"
+
+msgid "to use sunnypilot"
+msgstr "a sunnypilot használatához"
+
+msgid "openpilot starting"
+msgstr "az openpilot indul"
+
+msgid "openpilot can't start"
+msgstr "az openpilot nem indul"
+
+msgid "check alerts"
+msgstr "nézd meg a jelzéseket"
+
+msgid "initial max speed"
+msgstr "kezdő max. sebesség"
+
+msgid "Max speed when engaging openpilot.\nIf you are already driving faster, your current speed is used.\nResume restores the previous max speed."
+msgstr "Ennyi lesz a max. sebesség bekapcsoláskor.\nHa már gyorsabban mész, a mostani sebességed lesz az.\nA Resume az előző max. sebességet állítja vissza."
+
+msgid "KPH"
+msgstr "KM/H"
+
+msgid "MPH"
+msgstr "MPH"
+
+msgid "kph"
+msgstr "km/h"
+
+msgid "sunnypilot learns to drive by watching humans, like you, drive."
+msgstr "A sunnypilot úgy tanul vezetni, hogy embereket figyel vezetés közben, például téged."
+
+msgid "Firehose Mode maximizes your training data uploads to improve openpilot."
+msgstr "Az adatgyűjtő móddal minél több tanítóadat kerül fel, hogy jobb legyen az openpilot."
+
+msgid "More data means bigger models, which means better driving."
+msgstr "Több adat nagyobb modelleket jelent, ami jobb vezetést."
+
+msgid "For maximum effectiveness, bring your device inside weekly."
+msgstr "A legjobb eredményhez hetente vidd be a készüléket."
+
+msgid "Connect it to a good USB-C adapter and Wi-Fi."
+msgstr "Csatlakoztasd jó USB-C töltőre és Wi-Fi hálózatra."
+
+msgid "Firehose Mode can also work while you're driving if connected to a hotspot or unlimited SIM card."
+msgstr "Az adatgyűjtő mód menet közben is működik, ha mobil hotspotra vagy korlátlan SIM-re csatlakozol."
+
+msgid "uploaded segments:"
+msgstr "feltöltött felvételek:"
+
+msgid "connect to an\nunmetered network"
+msgstr "csatlakozz\nkorlátlan hálózatra"
+
+msgid "blendful (alpha)"
+msgstr "blendful (alfa)"
+
+msgid "Blendful (Alpha)"
+msgstr "Blendful (alfa)"
+
+msgid "custom model only"
+msgstr "csak egyedi modellel"
+
+msgid "Adds a gentle nudge toward lane center on top of the model's own steering, stronger when lane lines are clear. Yields around obstacles. Not available with the Default model."
+msgstr "A modell saját kormányzása mellett finoman a sáv közepe felé terel, erősebben, ha jól látszanak a sávjelek. Akadályok mellett enged. Az alap modellel nem érhető el."
+
+msgid "canceling..."
+msgstr "megszakítás..."
+
+msgid "resuming..."
+msgstr "folytatás..."
+
+msgid "Select a non-Default model to use Blendful."
+msgstr "A Blendfulhoz válassz az alaptól eltérő modellt."
+
+msgid "Initial Max Speed"
+msgstr "Kezdő max. sebesség"
+
+msgid "Max speed when engaging openpilot. If you are already driving faster, your current speed is used. Resume restores the previous max speed. Changes apply the next time you engage."
+msgstr "Ennyi lesz a max. sebesség bekapcsoláskor. Ha már gyorsabban mész, a mostani sebességed lesz az. A Resume az előző max. sebességet állítja vissza. A változás a következő bekapcsolástól él."
+
+msgid "In aggressive mode, sunnypilot will follow lead cars closer and more confidently accelerate towards the max speed. Relaxed lets the driving model decide your speed, regardless of max speed. Relaxed is recommended. On supported cars, you can cycle through these personalities with your steering wheel distance button."
+msgstr "Dinamikus módban a sunnypilot közelebb követi az előtted lévő autót, és bátrabban gyorsít a max. sebesség felé. Nyugodt módban a vezetési modell dönt a sebességről, a max. sebességtől függetlenül. A Nyugodt ajánlott. A támogatott autóknál a kormányon lévő követési távolság gombbal válthatsz köztük."
+
+msgid "sunnypilot learns to drive by watching humans, like you, drive.\n\nFirehose Mode allows you to maximize your training data uploads to improve openpilot's driving models. More data means bigger models, which means better driving."
+msgstr "A sunnypilot úgy tanul vezetni, hogy embereket figyel vezetés közben, például téged.\n\nAz adatgyűjtő móddal minél több tanítóadatot tölthetsz fel, hogy jobbak legyenek az openpilot vezetési modelljei. Több adat nagyobb modelleket jelent, ami jobb vezetést."

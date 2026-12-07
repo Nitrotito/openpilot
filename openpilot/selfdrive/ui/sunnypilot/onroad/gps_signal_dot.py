@@ -50,7 +50,7 @@ shows engaged or not, in the same place. It is the limit the resolver settled on
 none, so in practice the map), a legal limit, so the cruise speed offset is NOT taken
 out of it. It ends at y = 100 like the badge.
 """
-import pyray as rl
+import raylib_nb as rl
 
 from openpilot.common.constants import CV
 from openpilot.selfdrive.ui.ui_state import ui_state

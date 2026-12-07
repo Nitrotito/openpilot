@@ -7,7 +7,7 @@ See the LICENSE.md file in the root directory for more details.
 import os
 import time
 
-import pyray as rl
+import raylib_nb as rl
 
 from openpilot.common.hardware import HARDWARE
 from openpilot.common.params import Params
@@ -142,7 +142,7 @@ class ScreenSaverSP(Widget):
     self.set_rect(rect)
     rl.clear_background(rl.BLACK)
     logo_x = self.x + (self.block_width - self.logo_width) / 2
-    rl.draw_texture(self._logo, int(logo_x), int(self.y), self.color)
+    rl.draw_texture_ex(self._logo, rl.Vector2(int(logo_x), int(self.y)), 0.0, 1.0, self.color)
 
     if self.plate_text:
       plate_pos = rl.Vector2(self.x + (self.block_width - self._plate_size.x) / 2,
