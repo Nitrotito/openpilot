@@ -10,6 +10,7 @@ from openpilot.cereal import custom, messaging
 from opendbc.car import structs
 from openpilot.common.test import OpenpilotTestCase
 from openpilot.selfdrive.controls.lib.longitudinal_planner import LongitudinalPlanner, LongitudinalPlanSource
+from openpilot.selfdrive.modeld.constants import ModelConstants
 from openpilot.sunnypilot.selfdrive.controls.lib.dec.dec import DynamicExperimentalController
 
 V_EGO = 20.0
@@ -70,6 +71,15 @@ def build_sm() -> MockSubMaster:
   model.modelV2.orientationRate.z = [0.01] * 33  # nonzero: a straight path divides by zero in SCC vision
   model.modelV2.velocity.x = [V_EGO] * 33
   model.modelV2.position.x = [float(i) for i in range(33)]
+  model.modelV2.position.t = ModelConstants.T_IDXS  # the upstream accel boost divides by the last t
+  # the upstream MPC reads leadsV3[0]; no model lead (prob 0), so the fake fast lead keeps it running
+  for j, lead in enumerate(model.modelV2.init('leadsV3', len(ModelConstants.LEAD_T_OFFSETS))):
+    lead.prob = 0.0
+    lead.probTime = ModelConstants.LEAD_T_OFFSETS[j]
+    lead.t = ModelConstants.LEAD_T_IDXS
+    lead.x = [100.0] * len(ModelConstants.LEAD_T_IDXS)
+    lead.v = [V_EGO] * len(ModelConstants.LEAD_T_IDXS)
+    lead.a = [0.0] * len(ModelConstants.LEAD_T_IDXS)
   model.modelV2.action.desiredAcceleration = E2E_ACCEL
   services['modelV2'] = model.modelV2.as_reader()
 
