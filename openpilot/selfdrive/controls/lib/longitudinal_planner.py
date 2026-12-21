@@ -22,6 +22,7 @@ from openpilot.sunnypilot.selfdrive.controls.lib.longitudinal_planner import Lon
 J_CRUISE_VALS = [1.6, 1.2, 0.8, 0.6]
 J_CRUISE_BP = [0., 10.0, 25., 40.]
 A_CRUISE_MIN = -0.5
+A_FORCE_DECEL_MIN = -1.2  # unresponsive driver, soft disable (upstream #39574)
 CONTROL_N_T_IDX = ModelConstants.T_IDXS[:CONTROL_N]
 
 # Fork (DEC revert, 2026-10-26): upstream removed the "chill" cruise accel limits in
@@ -63,8 +64,8 @@ def get_cruise_accel(e2e, v_cruise, v_ego, a_cruise_prev, a_target_prev, angle_s
 
   # Upstream (#39266): 1 s filter on the cruise target, in both modes.
   target_accel = smooth_value(v_cruise - v_ego, a_cruise_prev, tau=1.0, dt=dt)
-  # HW1 fork: a_cruise_min is A_CRUISE_MIN unless the target was lowered by a speed limit
-  # (LongitudinalPlannerSP._speed_limit_accel_min: -1.0, up to -1.5 for a late announcement)
+  # HW1 fork: a_cruise_min is A_CRUISE_MIN, A_FORCE_DECEL_MIN under forceDecel (upstream #39574), or lower
+  # when the target was lowered by a speed limit (LongitudinalPlannerSP._speed_limit_accel_min: -1.0, up to -1.5)
   target_accel = np.clip(target_accel, a_cruise_min, max_accel)
   j_cruise = np.interp(v_ego, J_CRUISE_BP, J_CRUISE_VALS)
   target_accel = float(np.clip(target_accel, min(a_cruise_prev, a_target_prev) - j_cruise * dt, a_cruise_prev + j_cruise * dt))
@@ -104,8 +105,10 @@ class LongitudinalPlanner(LongitudinalPlannerSP):
     personality = sm['selfdriveState'].personality
     v_cruise_kph = min(sm['carState'].vCruise, V_CRUISE_MAX)
     v_cruise = v_cruise_kph * CV.KPH_TO_MS
+    a_cruise_min = A_CRUISE_MIN
     if sm['controlsState'].forceDecel:
       v_cruise = 0.0
+      a_cruise_min = A_FORCE_DECEL_MIN
 
     long_control_off = sm['controlsState'].longControlState == LongCtrlState.off
 
@@ -168,11 +171,11 @@ class LongitudinalPlanner(LongitudinalPlannerSP):
 
     is_e2e = self.is_e2e(sm)
 
+    if self.speed_limit_accel_min is not None:
+      a_cruise_min = min(a_cruise_min, self.speed_limit_accel_min)
     self.a_cruise = get_cruise_accel(is_e2e, v_cruise, v_ego,
                                      self.a_cruise, prev_output_a_target, steer_angle_without_offset, self.CP, self.dt,
-                                     accel_coast, self.allow_throttle,
-                                     a_cruise_min=A_CRUISE_MIN if self.speed_limit_accel_min is None
-                                     else min(A_CRUISE_MIN, self.speed_limit_accel_min))
+                                     accel_coast, self.allow_throttle, a_cruise_min=a_cruise_min)
     cruise_should_stop = should_stop(v_ego, self.a_cruise)
 
     output_a_target_e2e = self.accel_boost.update(sm, output_a_target_e2e, curve_offset)
